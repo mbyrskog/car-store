@@ -2,23 +2,17 @@
 
 public sealed class CurrencyService
 {
-    private static readonly Dictionary<string, decimal> Rates = new()
+    private static readonly Dictionary<string, Currency> All = new[]
     {
-        ["USD"] = 1m,
-        ["GBP"] = 0.7562m,
-        ["SEK"] = 10.0433m,
-        ["DKK"] = 6.6713m
-    };
+        new Currency("USD", 1m, UsesKilometers: false),
+        new Currency("GBP", 0.7562m, UsesKilometers: false),
+        new Currency("SEK", 10.0433m, UsesKilometers: true),
+        new Currency("DKK", 6.6713m, UsesKilometers: true)
+    }.ToDictionary(c => c.Code);
 
-    public IReadOnlyCollection<string> Currencies => Rates.Keys;
+    public Currency Default => All["USD"];
 
-    public decimal? GetRate(string input)
-    {
-        return Rates.TryGetValue(input.Trim().ToUpperInvariant(), out var rate) ? rate : null;
-    }
+    public IReadOnlyCollection<string> Currencies => All.Keys;
 
-    public bool UsesKilometers(string currency)
-    {
-        return currency.Trim().ToUpperInvariant() is "SEK" or "DKK";
-    }
+    public Currency? Find(string code) => All.GetValueOrDefault(code.Trim().ToUpperInvariant());
 }

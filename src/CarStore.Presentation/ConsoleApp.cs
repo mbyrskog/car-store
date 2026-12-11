@@ -13,15 +13,14 @@ public sealed class ConsoleApp
     private IReadOnlyList<Car> _allCars = [];
     private IReadOnlyList<Car> _visibleCars = [];
 
-    private string _currencyName = "USD";
-    private decimal _currencyRate = 1m;
-    private bool _useKilometers;
+    private Currency _currency;
     private readonly List<string> _searchTerms = [];
 
     public ConsoleApp(CarService carService, CurrencyService currencyService)
     {
         _carService = carService;
         _currencyService = currencyService;
+        _currency = currencyService.Default;
     }
 
     public async Task RunAsync()
@@ -95,11 +94,7 @@ public sealed class ConsoleApp
             _renderer.WriteColoredLine($"All cars ({_allCars.Count})", ConsoleColor.Green);
         }
 
-        _renderer.PrintCars(
-            _visibleCars,
-            _currencyName,
-            _currencyRate,
-            _useKilometers);
+        _renderer.PrintCars(_visibleCars, _currency);
     }
 
     private void Search()
@@ -140,19 +135,17 @@ public sealed class ConsoleApp
         Console.Write("Enter currency: ");
         var input = (Console.ReadLine() ?? string.Empty).Trim();
 
-        var rate = _currencyService.GetRate(input);
+        var currency = _currencyService.Find(input);
 
-        if (rate is null)
+        if (currency is null)
         {
             _renderer.WriteColoredLine("Invalid currency. Keeping current selection.", ConsoleColor.Red);
             return;
         }
 
-        _currencyName = input.ToUpperInvariant();
-        _currencyRate = rate.Value;
-        _useKilometers = _currencyService.UsesKilometers(_currencyName);
+        _currency = currency;
 
-        var distanceUnit = _useKilometers ? "km" : "miles";
-        _renderer.WriteColoredLine($"Currency set to {_currencyName}. Mileage now in {distanceUnit}.", ConsoleColor.Green);
+        var distanceUnit = _currency.UsesKilometers ? "km" : "miles";
+        _renderer.WriteColoredLine($"Currency set to {_currency.Code}. Mileage now in {distanceUnit}.", ConsoleColor.Green);
     }
 }
