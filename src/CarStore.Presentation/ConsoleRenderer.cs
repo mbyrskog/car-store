@@ -1,3 +1,4 @@
+using CarStore.Application;
 using CarStore.Domain;
 
 namespace CarStore.Presentation;
@@ -13,7 +14,6 @@ public sealed class ConsoleRenderer
     private const int FuelWidth = 10;
     private const int MileageWidth = 7;
     private const int PowerWidth = 15;
-    private const decimal KmPerMile = 1.609344m;
 
     public void WriteColoredLine(string message, ConsoleColor color)
     {
@@ -39,15 +39,9 @@ public sealed class ConsoleRenderer
         }
     }
 
-    public void PrintCars(
-        IEnumerable<Car> cars,
-        string currencyName,
-        decimal currencyRate,
-        bool useKilometers)
+    public void PrintCars(IEnumerable<Car> cars, Currency currency)
     {
-        WriteColoredLine(GetTableHeader(currencyName, useKilometers), ConsoleColor.DarkYellow);
-
-        var distanceMultiplier = useKilometers ? KmPerMile : 1m;
+        WriteColoredLine(GetTableHeader(currency), ConsoleColor.DarkYellow);
 
         foreach (var car in cars)
         {
@@ -55,15 +49,15 @@ public sealed class ConsoleRenderer
             Console.Write(car.Specs.Year.ToString().PadRight(YearWidth) + car.Specs.Color.PadRight(ColorWidth));
             Console.Write(car.Category.PadRight(CategoryWidth) + car.Specs.Transmission.PadRight(TransmissionWidth));
             Console.Write(car.Specs.Fuel.PadRight(FuelWidth));
-            Console.Write($"{car.Specs.Mileage * distanceMultiplier:0}".PadRight(MileageWidth));
+            Console.Write($"{currency.ConvertMileage(car.Specs.Mileage):0}".PadRight(MileageWidth));
             Console.Write($"{car.Specs.Kilowatt} / {car.Specs.Horsepower}".PadRight(PowerWidth));
-            Console.WriteLine($"{car.Price * currencyRate:N0}");
+            Console.WriteLine($"{currency.ConvertPrice(car.Price):N0}");
         }
     }
 
-    private string GetTableHeader(string currencyName, bool useKilometers)
+    private string GetTableHeader(Currency currency)
     {
-        var distanceLabel = useKilometers ? "Km" : "Miles";
+        var distanceLabel = currency.UsesKilometers ? "Km" : "Miles";
 
         return
             "Brand".PadRight(BrandWidth) +
@@ -75,6 +69,6 @@ public sealed class ConsoleRenderer
             "Fuel".PadRight(FuelWidth) +
             distanceLabel.PadRight(MileageWidth) +
             "Power (kW/hp)".PadRight(PowerWidth) +
-            $"Price ({currencyName})";
+            $"Price ({currency.Code})";
     }
 }
